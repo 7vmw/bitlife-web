@@ -1,0 +1,188 @@
+<!doctype html>
+<html>
+<head>
+<script src="release-loader.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BitLife</title>
+<link rel="preload" href="fonts/Roboto-Variable.ttf" as="font" type="font/ttf" crossorigin>
+<script>
+// Cross-origin isolation: if SharedArrayBuffer is missing (host didn't send COOP/COEP), register a service
+// worker that adds the headers and reload once so a threaded build also runs on static hosts (e.g. *.pages.dev).
+(function () {
+  if (window.crossOriginIsolated || typeof SharedArrayBuffer !== 'undefined') return;
+  if (!window.isSecureContext || !('serviceWorker' in navigator)) return;
+  if (sessionStorage.getItem('coiReloaded')) return;   // only one reload attempt, avoid loops
+  navigator.serviceWorker.register('coi-sw.js').then(function (reg) {
+    reg.addEventListener('updatefound', function () {});
+    if (navigator.serviceWorker.controller) return;
+    sessionStorage.setItem('coiReloaded', '1');
+    window.location.reload();
+  }).catch(function () {});
+})();
+</script>
+<style>
+  @font-face{font-family:Roboto;src:url('fonts/Roboto-Variable.ttf') format('truetype');font-style:normal;font-weight:100 900;font-display:swap}
+  html,body{margin:0;height:100%;background:#000;color:#ddd;font:13px/1.4 ui-monospace,monospace}
+  #wrap{display:flex;flex-direction:column;height:100%}
+  #game-area{position:relative;flex:1;min-height:0;display:flex;align-items:center;justify-content:center;overflow:hidden}
+  canvas{flex:none;background:#000;outline:0}
+  #startup{position:absolute;inset:0;z-index:2;display:grid;place-items:center;padding:24px;background:#000;color:#e7edf6;font:14px/1.5 Roboto,sans-serif}
+  #startup[hidden]{display:none}
+  #startup-card{width:min(420px,100%);box-sizing:border-box;padding:28px;border:1px solid #334155;border-radius:14px;background:#000}
+  #startup h1{margin:0 0 8px;font-size:25px;color:#fff}
+  #startup p{margin:8px 0;color:#c4cfdf}
+  .load-file{margin-top:15px}
+  .load-file label{display:flex;justify-content:space-between;gap:12px;font-size:12px}
+  .load-file span{color:#a7b7cb;font-variant-numeric:tabular-nums}
+  .load-file progress{display:block;width:100%;height:7px;margin-top:5px;accent-color:#43b7fb}
+  #startup-note{font-size:12px}
+  #startup-retry{margin-top:12px;padding:9px 16px;border:0;border-radius:6px;background:#43b7fb;color:#071724;font:600 14px Roboto,sans-serif;cursor:pointer}
+</style>
+</head>
+<body>
+<div id="wrap">
+  <div id="game-area">
+    <canvas id="canvas" tabindex="0" oncontextmenu="event.preventDefault()"></canvas>
+    <div id="startup" role="status" aria-live="polite">
+      <div id="startup-card">
+        <h1>Loading BitLife</h1>
+        <p id="startup-stage">Downloading the original game files…</p>
+        <div class="load-file"><label>Game engine <span id="load-wasm-text">Waiting</span></label><progress id="load-wasm"></progress></div>
+        <div class="load-file"><label>Original assets <span id="load-data-text">Waiting</span></label><progress id="load-data"></progress></div>
+        <div class="load-file"><label>Executable image <span id="load-image-text">Waiting</span></label><progress id="load-image"></progress></div>
+        <p id="startup-note">The first launch can take a little longer. Keep this tab open.</p>
+        <button id="startup-retry" type="button" hidden>Retry loading</button>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+  var canvas = document.getElementById('canvas');
+  /* Count streamed bytes without keeping a second full payload in JavaScript. */
+  var portLoading = (function () {
+    var names={'index.wasm':'wasm','index.data':'data','image.bin':'image'};
+    var files={},timer,finished=false,failed=false;
+    var root=document.getElementById('startup'),stage=document.getElementById('startup-stage');
+    function paint() {
+      timer=null;
+      Object.keys(files).forEach(function(key){
+        var f=files[key],bar=document.getElementById('load-'+key),label=document.getElementById('load-'+key+'-text');
+        if(f.total){bar.max=f.total;bar.value=Math.min(f.loaded,f.total);}
+        else bar.removeAttribute('value');
+        label.textContent=f.done?'Downloaded':(f.loaded/1000000).toFixed(1)+' MB'+(f.total?' / '+(f.total/1000000).toFixed(1)+' MB':'');
+      });
+      if(!failed&&!finished&&files.wasm?.done&&files.data?.done)
+        stage.textContent=files.image?.done?'Starting the original game…':files.image?'Loading the original executable…':'Preparing the game engine…';
+    }
+    function schedule(){if(!timer)timer=setTimeout(paint,100);}
+    function fail(message){
+      if(failed)return;failed=true;finished=false;root.hidden=false;
+      stage.textContent='The game could not finish loading.';
+      document.getElementById('startup-note').textContent=String(message).slice(0,500);
+      document.getElementById('startup-retry').hidden=false;
+    }
+    document.getElementById('startup-retry').onclick=function(){location.reload();};
+    var originalFetch=window.fetch.bind(window);
+    window.fetch=async function(input,init){
+      var url=typeof input==='string'?input:input instanceof URL?input.href:input.url;
+      var parsed=new URL(url,location.href),key=parsed.origin===location.origin&&names[parsed.pathname.split('/').pop()];
+      if(!key)return originalFetch(input,init);
+      try{
+        var response=await originalFetch(input,init);
+        if(!response.ok){fail(parsed.pathname+' returned HTTP '+response.status+'. Check the files and retry.');return response;}
+        if(!response.body)return response;
+        var f=files[key]={loaded:0,total:response.headers.get('Content-Encoding')?0:Number(response.headers.get('Content-Length'))||0,done:false};
+        var reader=response.body.getReader();schedule();
+        var stream=new ReadableStream({async pull(controller){
+          try{
+            var item=await reader.read();
+            if(item.done){f.done=true;schedule();controller.close();return;}
+            f.loaded+=item.value.byteLength;schedule();controller.enqueue(item.value);
+          }catch(error){fail('Download interrupted. '+error.message);controller.error(error);}
+        },cancel(reason){return reader.cancel(reason);}});
+        return new Response(stream,{status:response.status,statusText:response.statusText,headers:response.headers});
+      }catch(error){fail('Could not download '+parsed.pathname+'. '+error.message);throw error;}
+    };
+    return {ready:function(){if(failed)return;finished=true;root.hidden=true;canvas.focus();},fail:fail,
+      runtime:function(){if(!failed)stage.textContent='Starting the original game…';},
+      status:function(message){if(message&&!failed&&!finished&&!files.wasm?.done)stage.textContent='Downloading the original game files…';}};
+  })();
+  /* Runtime messages go only to DevTools; discard the old page-log cache. */
+  try { localStorage.removeItem('androidrecomp-log'); } catch (e) {}
+  function addLog(t) { console.warn(String(t)); }
+  var cssW = 1, cssH = 1, pxW = 1, pxH = 1, surfaceSet = false, nativeSizeSent = false;
+  function fitCanvas() {          /* Fixed tablet surface; window resizing changes only presentation scale. */
+    /* Keep the standard tablet buffer at 768x1024, including high-DPI phones.
+     * Higher physical sharpness remains available with ?quality=high. */
+    var r = new URLSearchParams(location.search).get('quality') === 'high' ? (window.devicePixelRatio || 1) : 1;
+    var area = document.getElementById('game-area');
+    cssH = Math.max(1, Math.min(area.clientHeight, area.clientWidth * 4 / 3, 1024));
+    cssW = cssH * 3 / 4;
+    canvas.style.width = cssW + 'px'; canvas.style.height = cssH + 'px';
+    if (!surfaceSet) {
+      pxW = Math.round(768 * r); pxH = Math.round(1024 * r);
+      canvas.width = pxW; canvas.height = pxH; surfaceSet = true;
+    }
+    if (!nativeSizeSent && typeof Module !== 'undefined' && Module._arecomp_resize) {
+      Module._arecomp_resize(pxW, pxH); nativeSizeSent = true;
+    }
+    if (typeof Module !== 'undefined' && Module._arecomp_watermark_layout)
+      Module._arecomp_watermark_layout(Math.round(24 * pxW / cssW));
+  }
+  fitCanvas();
+  var rzT;
+  window.addEventListener('resize', function () { clearTimeout(rzT); rzT = setTimeout(fitCanvas, 150); });
+
+  /* ---- input: pointer (mouse+touch unified) and keyboard -> exported C. Coords are mapped to surface pixels.
+   * Action codes match the Android/Titan native: 0 down, 1 up, 3 move. */
+  function sendPointer(action, e, id) {
+    var rect = canvas.getBoundingClientRect();
+    var sx = pxW / (rect.width || 1), sy = pxH / (rect.height || 1);
+    var x = Math.round((e.clientX - rect.left) * sx), y = Math.round((e.clientY - rect.top) * sy);
+    try { if (Module._arecomp_input_pointer) Module._arecomp_input_pointer(action, x, y, id | 0); } catch (err) {}
+  }
+  var downId = -1;
+  canvas.addEventListener('pointerdown', function (e) { canvas.focus(); downId = e.pointerId; try { canvas.setPointerCapture(e.pointerId); } catch (x) {} sendPointer(0, e, e.pointerId); e.preventDefault(); });
+  canvas.addEventListener('pointermove', function (e) { if (e.pointerId === downId || e.pressure > 0 || e.buttons) sendPointer(3, e, e.pointerId); });
+  function up(e) { if (e.pointerId === downId) downId = -1; sendPointer(1, e, e.pointerId); }
+  canvas.addEventListener('pointerup', up);
+  canvas.addEventListener('pointercancel', up);
+  canvas.addEventListener('keydown', function (e) { try { if (Module._arecomp_input_key) Module._arecomp_input_key(1, e.keyCode); } catch (x) {} });
+  canvas.addEventListener('keyup', function (e) { try { if (Module._arecomp_input_key) Module._arecomp_input_key(0, e.keyCode); } catch (x) {} });
+  canvas.style.touchAction = 'none';
+  if (typeof SharedArrayBuffer === 'undefined' || !self.crossOriginIsolated)
+    addLog('[web] note: this page is not cross-origin isolated, so a build with threads cannot start. Open it with ' +
+           'the PLAY button of AndroidRecomp (its server sends the COOP/COEP headers threads need).');
+  var crashed = false;
+  function crash(what) {
+    if (crashed) return; crashed = true;
+    console.error('[web] ERROR: ' + what);
+    portLoading.fail(what);
+    try { if (Module._arecomp_dump_recent) Module._arecomp_dump_recent(); } catch (e) {}
+    try { addLog('[web] frames rendered before the error: ' + Module._arecomp_frame_count()); } catch (e) {}
+    addLog('[web] Runtime details are available in the browser console.');
+  }
+  window.addEventListener('error', function (e) { crash((e.error && e.error.stack) || e.message); });
+  window.addEventListener('unhandledrejection', function (e) { crash((e.reason && e.reason.stack) || String(e.reason)); });
+  var Module = {
+    canvas: canvas,
+    print: function (t) { console.log(t); },
+    printErr: function (t) { console.warn(t); },
+    setStatus: function (message) { portLoading.status(message); },
+    onRuntimeInitialized: function () { fitCanvas(); portLoading.runtime(); },
+    onAbort: function (w) { crash('abort: ' + w); },
+  };
+  /* heartbeat: says whether frames keep coming (if the tab freezes, the last log line is where it got stuck) */
+  var lastFrames = -1, still = 0;
+  setInterval(function () {
+    if (crashed || !Module._arecomp_frame_count) return;
+    var f; try { f = Module._arecomp_frame_count(); } catch (e) { return; }   /* not ready yet */
+    if (f === lastFrames && f > 0) { if (++still === 5) addLog('[web] no new frame for 5 s (frame ' + f + ')'); }
+    else still = 0;
+    lastFrames = f;
+  }, 1000);
+</script>
+<script async type="text/javascript" src="index.js"></script>
+</body>
+</html>
