@@ -583,7 +583,7 @@ Module.originalNativeImage = {
 
 Error.stackTraceLimit = 400;
 
-if (typeof WorkerGlobalScope === "undefined" && typeof Module !== "undefined" && Module.printErr) Module.printErr("[build] AndroidRecomp 0.6.1, threads ON, -O2, built 2026-12-07 04:44:50");
+if (typeof WorkerGlobalScope === "undefined" && typeof Module !== "undefined" && Module.printErr) Module.printErr("[build] AndroidRecomp 0.6.1, threads ON, -O2, built 2026-12-07 17:36:56");
 
 if (typeof WorkerGlobalScope === "undefined" && typeof Module !== "undefined" && Module.printErr) Module.printErr("[build] Unity data: UnityFS v8 5.x.x/6000.3.9f1, 6083583 bytes (header says 6083583), block info LZ4HC 952->2033, flags 0x243");
 
@@ -1649,7 +1649,7 @@ var UTF8ToString_cache = {};
   ptr >>>= 0;
   // Only cache full string reads (when maxBytesToRead is omitted).
   // We use `== null` here since its shorter than `=== undefined`
-  var useCache = maxBytesToRead == null && ptr >= 127533056 && ptr < 132235724;
+  var useCache = maxBytesToRead == null && ptr >= 127533056 && ptr < 132235852;
   if (useCache) {
     var rtn = UTF8ToString_cache[ptr];
     if (rtn != null) {
@@ -10521,13 +10521,13 @@ Module["FS_createLazyFile"] = FS_createLazyFile;
 var proxiedFunctionTable = [ exitOnMainThread, _proc_exit, pthreadCreateProxied, ___syscall_chdir, ___syscall_dup, ___syscall_dup3, ___syscall_faccessat, ___syscall_fcntl64, ___syscall_fstat64, ___syscall_ftruncate64, ___syscall_getcwd, ___syscall_getdents64, ___syscall_ioctl, ___syscall_lstat64, ___syscall_mkdirat, ___syscall_newfstatat, ___syscall_openat, ___syscall_poll, ___syscall_poll_nonblocking, ___syscall_readlinkat, ___syscall_renameat, ___syscall_rmdir, ___syscall_stat64, ___syscall_unlinkat, _ar_net_cancel, _ar_net_result, _ar_net_start, getCanvasSizeMainThread, setCanvasElementSizeMainThread, _environ_get, _environ_sizes_get, _fd_close, _fd_fdstat_get, _fd_pread, _fd_pwrite, _fd_read, _fd_seek, _fd_write ];
 
 var ASM_CONSTS = {
-  132236472: () => {
+  132236600: () => {
     if (Module.installBufferRoles) Module.installBufferRoles(GL.currentContext.GLctx);
   },
-  132236559: () => {
+  132236687: () => {
     if (Module.installTextureSwizzle) Module.installTextureSwizzle(GL.currentContext.GLctx);
   },
-  132236652: $0 => {
+  132236780: $0 => {
     var path = UTF8ToString($0);
     var node = FS.lookupPath(path).node;
     var bytes = node.contents.subarray(0, node.usedBytes);
@@ -10557,7 +10557,7 @@ var ASM_CONSTS = {
     if (!count) throw new Error("No original assets mounted from " + path);
     Module.printErr("[assets] " + count + " stored asset views mounted without duplicate buffers");
   },
-  132238078: () => {
+  132238206: () => {
     FS.mkdir("/persist");
     FS.mount(IDBFS, {
       autoPersist: true
@@ -10573,12 +10573,12 @@ var ASM_CONSTS = {
       ccall("arecomp_start", "void", [], []);
     });
   },
-  132238430: () => GLctx.portBufferStats.avoidedReadbacks,
-  132238481: () => GLctx.portBufferStats.peakShadowBytes,
-  132238531: () => {
+  132238558: () => GLctx.portBufferStats.avoidedReadbacks,
+  132238609: () => GLctx.portBufferStats.peakShadowBytes,
+  132238659: () => {
     if (globalThis.portLoading) globalThis.portLoading.ready();
   },
-  132238595: () => {
+  132238723: () => {
     var p = globalThis.portTelemetry || (globalThis.portTelemetry = {
       swaps: 0,
       times: []
@@ -10586,7 +10586,7 @@ var ASM_CONSTS = {
     p.swaps++;
     if (p.times.length < 72e3) p.times.push(performance.now());
   },
-  132238757: ($0, $1, $2, $3) => {
+  132238885: ($0, $1, $2, $3) => {
     try {
       GLctx.getBufferSubData($0, $1, (growMemViews(), HEAPU8), $2, $3);
       return 1;
@@ -10595,10 +10595,10 @@ var ASM_CONSTS = {
       return 0;
     }
   },
-  132238903: ($0, $1, $2) => {
+  132239031: ($0, $1, $2) => {
     GLctx.getBufferSubData(35052, $0, (growMemViews(), HEAPU8), $1, $2);
   },
-  132238959: ($0, $1) => {
+  132239087: ($0, $1) => {
     if (!Module.inGameCredit) Module.inGameCredit = Module.createInGameCreditRenderer(GLctx, UTF8ToString($0));
     Module.inGameCredit($1);
   }

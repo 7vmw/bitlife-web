@@ -15,7 +15,7 @@
     downloaded+=bytes;stats.compressedBytes=downloaded;
     if(performance.now()-lastPaint<100)return;lastPaint=performance.now();
     const note=document.getElementById('startup-note');
-    if(note)note.textContent='Downloading compressed game files: '+(downloaded/1e6).toFixed(1)+' / '+(total/1e6).toFixed(1)+' MB. Parts are checked before unpacking.';
+    if(note&&document.getElementById('startup')?.dataset.state!=='error')note.textContent='Downloading game files: '+(downloaded/1e6).toFixed(1)+' / '+(total/1e6).toFixed(1)+' MB. The game will open automatically.';
   }
   function validate(m){
     if(m.format!=='bitlife-gzip-parts-v1'||m.part_limit_bytes!==20000000)throw Error('Unsupported release manifest.');

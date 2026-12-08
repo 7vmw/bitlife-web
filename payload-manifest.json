@@ -8,33 +8,33 @@
       "name": "index.wasm",
       "mime": "application/wasm",
       "encoding": "gzip",
-      "bytes": 350345226,
-      "sha256": "868a1700f440ff815e4f9713f2465aac008dff0c7df08a33323336bc537cb23b",
-      "compressed_bytes": 64390500,
+      "bytes": 350348989,
+      "sha256": "3fb61570498242f3feb61094085079260fccf291c226aae869736c71ed4d46d7",
+      "compressed_bytes": 64393201,
       "parts": [
         {
           "order": 1,
           "path": "payloads/index.wasm.gz.part001",
           "bytes": 20000000,
-          "sha256": "db9e48dd40746be9a3ca34c8d3c7445ecd95717f1eb8cfc7787e78c1a6744009"
+          "sha256": "a9e2f8b1bd83e6615cd51c7d77ec3effa72c26f58c075b9404ece0e1395fced5"
         },
         {
           "order": 2,
           "path": "payloads/index.wasm.gz.part002",
           "bytes": 20000000,
-          "sha256": "0fd6f03f4c3c0a7464481b23472d8493d7c4404ad0bfab3e220481dea2a4d2ab"
+          "sha256": "241b563dccc0044494449c3a226c1a08f7a97100521133c65b34ce634c78dce5"
         },
         {
           "order": 3,
           "path": "payloads/index.wasm.gz.part003",
           "bytes": 20000000,
-          "sha256": "f0d0e6d4969d0e465e96fe7b5971c7651ed951f4d86ade6723c9ae782f0412f6"
+          "sha256": "892db015d733e2d459b3a9cc5af427b6b01334ef3791a9941aa393cc2fd8e8a2"
         },
         {
           "order": 4,
           "path": "payloads/index.wasm.gz.part004",
-          "bytes": 4390500,
-          "sha256": "29e23dcc3bc76c71ea67c5943b00b0c4830686509c80ba36ff571c37ff2a3db8"
+          "bytes": 4393201,
+          "sha256": "02d2562873a7b6991ebab2e8dd38d45f611a1ce061762acfe7a94a7f9d43e8e3"
         }
       ]
     },
@@ -137,18 +137,18 @@
     },
     {
       "path": "index.html",
-      "bytes": 11818,
-      "sha256": "797b6ba90c7d2bf7683298b8a2488d3bd635ed42d41aaa5523b87fa3ac87aa67"
+      "bytes": 14634,
+      "sha256": "564e1a18adf3900c79530c246a414cc3beb0efd83efe20f3345dd41419b94c0e"
     },
     {
       "path": "index.js",
       "bytes": 406814,
-      "sha256": "a61e8fbf583b3396bb945e75aa56e1aefa5ce0699b2453af07a9dd39b71219e4"
+      "sha256": "551b1800cf67db476c9a61592e2c827261c0eff76672d3d6b5e3b8f654fb6b97"
     },
     {
       "path": "release-loader.js",
-      "bytes": 6130,
-      "sha256": "946222459e5ba170eeafc7cdcfd96258b692f7dd515880f54d974a98147b992f"
+      "bytes": 6281,
+      "sha256": "ccb467787facb091c212f897830d9424ba477acc3b33630ce1d5218d875dab49"
     },
     {
       "path": "THIRD-PARTY-NOTICES.txt",
